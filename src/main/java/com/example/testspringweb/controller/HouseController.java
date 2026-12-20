@@ -14,10 +14,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 
-import javax.validation.Valid;
+import jakarta.validation.Valid;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 
 @RestController
 @CrossOrigin("*")
@@ -36,8 +34,9 @@ public class HouseController {
                                                   @RequestParam(defaultValue = "desc", required = false) String direction,
                                                   @RequestParam(required = false) String searchText) {
         if (sortBy.equals("")) sortBy = "id";
-        if (direction.equals("")) sortBy = "desc";
+        if (direction.equals("")) direction = "desc";
         Sort sort = direction.equalsIgnoreCase("desc") ? Sort.by(sortBy).descending() : Sort.by(sortBy).ascending();
+        if (!sortBy.equals("id")) sort = sort.and(Sort.by("id").descending());
         Pageable pageable = PageRequest.of(page, size, sort);
         Page<House> housePage = houseService.getAllHousePage(pageable, searchText);
         return new ResponseEntity<>(housePage, HttpStatus.OK);
@@ -46,9 +45,10 @@ public class HouseController {
     @GetMapping("/getAllHousePageByDistrict")
     public ResponseEntity<Object> getAllHousePageByDistrict(@RequestParam(defaultValue = "0", required = false) int page,
                                                             @RequestParam(defaultValue = "10", required = false) int size,
-                                                            @RequestParam(required = false) String searchText) {
+                                                            @RequestParam(required = false) String searchText,
+                                                            @RequestParam(required = false) String province) {
         Pageable pageable = PageRequest.of(page, size);
-        Page<House> housePage = houseService.getAllHousePageByDistrict(pageable, searchText);
+        Page<House> housePage = houseService.getAllHousePageByDistrict(pageable, searchText, province);
         return new ResponseEntity<>(housePage, HttpStatus.OK);
     }
 
@@ -62,8 +62,9 @@ public class HouseController {
     }
 
     @GetMapping("/getAllHouseByDistrict")
-    public ResponseEntity<Object> getAllHouseByDistrict(@RequestParam String district) {
-        List<House> house = houseService.getAllHouseByDistrict(district);
+    public ResponseEntity<Object> getAllHouseByDistrict(@RequestParam String district,
+                                                        @RequestParam(required = false) String province) {
+        List<House> house = houseService.getAllHouseByDistrict(district, province);
         return new ResponseEntity<>(house, HttpStatus.OK);
     }
 
@@ -74,8 +75,9 @@ public class HouseController {
     }
 
     @GetMapping("/getAllWardByDistrictAndCount")
-    public ResponseEntity<Object> getAllWardByDistrictAndCount(@RequestParam String address) {
-        List<CountAddress> house = houseService.getAllWardByDistrictAndCount(address);
+    public ResponseEntity<Object> getAllWardByDistrictAndCount(@RequestParam String address,
+                                                               @RequestParam(required = false) String province) {
+        List<CountAddress> house = houseService.getAllWardByDistrictAndCount(address, province);
         return new ResponseEntity<>(house, HttpStatus.OK);
     }
 
@@ -93,20 +95,14 @@ public class HouseController {
 
     @PostMapping("/createHouse")
     public ResponseEntity<Object> createHouse(@RequestBody @Valid House house, BindingResult errors) {
-        Map<String, String> validate = commonService.validateInput(errors);
-        if (Objects.nonNull(validate)) {
-            return new ResponseEntity<>(validate, HttpStatus.BAD_REQUEST);
-        }
+        commonService.validateInput(errors);
         return new ResponseEntity<>(houseService.createHouse(house), HttpStatus.CREATED);
     }
 
     @PutMapping("/updateHouse")
-    public ResponseEntity<Object> updateHouse(@RequestBody @Valid House houseRequest,
-                                              @RequestParam Long idHouse, BindingResult errors) {
-        Map<String, String> validate = commonService.validateInput(errors);
-        if (Objects.nonNull(validate)) {
-            return new ResponseEntity<>(validate, HttpStatus.BAD_REQUEST);
-        }
+    public ResponseEntity<Object> updateHouse(@RequestBody @Valid House houseRequest, BindingResult errors,
+                                              @RequestParam Long idHouse) {
+        commonService.validateInput(errors);
         House house = houseService.updateHouse(houseRequest, idHouse);
         return new ResponseEntity<>(house, HttpStatus.OK);
     }

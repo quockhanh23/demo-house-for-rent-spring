@@ -12,7 +12,7 @@ import com.example.testspringweb.repository.HouseRepository;
 import com.example.testspringweb.repository.UserRepository;
 import com.example.testspringweb.services.HouseService;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -21,16 +21,14 @@ import org.springframework.util.CollectionUtils;
 import java.util.*;
 
 @Service
+@RequiredArgsConstructor
 public class HouseServiceImpl implements HouseService {
 
-    @Autowired
-    private HouseRepository houseRepository;
+    private final HouseRepository houseRepository;
 
-    @Autowired
-    private CategoryRepository categoryRepository;
+    private final CategoryRepository categoryRepository;
 
-    @Autowired
-    private UserRepository userRepository;
+    private final UserRepository userRepository;
 
     @Override
     public Page<House> getAllHousePage(Pageable pageable, String searchText) {
@@ -43,9 +41,9 @@ public class HouseServiceImpl implements HouseService {
     }
 
     @Override
-    public Page<House> getAllHousePageByDistrict(Pageable pageable, String district) {
-        district = district.trim();
-        return houseRepository.getAllHousePageByDistrict(pageable, district);
+    public Page<House> getAllHousePageByDistrict(Pageable pageable, String district, String province) {
+        district = district == null ? "" : district.trim();
+        return houseRepository.getAllHousePageByDistrict(pageable, district, StringUtils.trimToNull(province));
     }
 
     @Override
@@ -63,40 +61,64 @@ public class HouseServiceImpl implements HouseService {
     }
 
     @Override
-    public List<House> getAllHouseByDistrict(String district) {
-        List<House> houseList = houseRepository.getAllByDistrict(district);
-        if (CollectionUtils.isEmpty(houseList)) {
-            houseList = new ArrayList<>();
-        }
-        if (houseList.size() > 10) {
-            houseList = houseList.subList(0, 10);
-        }
-        return houseList;
+    public List<House> getAllHouseByDistrict(String district, String province) {
+        return houseRepository.getTenNewestByDistrict(district, StringUtils.trimToNull(province));
     }
 
     @Override
     public House createHouse(House houseRequest) {
         Long idCategory = houseRequest.getCategoryId();
         Long idUser = houseRequest.getIdUser();
+        if (idCategory == null) {
+            throw new InvalidException("Vui lòng chọn thể loại nhà");
+        }
         Optional<Category> categoryOptional = categoryRepository.findById(idCategory);
         if (categoryOptional.isEmpty()) {
-            throw new InvalidException("Invalid category.sql");
+            throw new InvalidException("Thể loại nhà không tồn tại");
         }
         Optional<User> userOptional = userRepository.findById(idUser);
         if (userOptional.isEmpty()) {
             throw new InvalidException("Invalid user");
         }
+        normalizeTitleAndAddress(houseRequest);
         houseRequest.setUsername(userOptional.get().getUsername());
         houseRequest.setCreatedAt(new Date());
         houseRequest.setStatus(CommonConstant.ACTIVE);
         return houseRepository.save(houseRequest);
     }
 
+    /** Bỏ khoảng trắng thừa rồi mới kiểm tra: tiêu đề toàn dấu cách không lọt qua @Size, địa chỉ không được để trống */
+    private void normalizeTitleAndAddress(House house) {
+        String title = StringUtils.trimToEmpty(house.getTitle());
+        if (title.length() < 5 || title.length() > 100) {
+            throw new InvalidException("Tiêu đề phải từ 5 đến 100 kí tự");
+        }
+        String address = StringUtils.trimToEmpty(house.getAddress());
+        if (address.isEmpty()) {
+            throw new InvalidException("Địa chỉ không được để trống");
+        }
+        house.setTitle(title);
+        house.setAddress(address);
+    }
+
     @Override
     public House updateHouse(House house, Long idHouse) {
-        getDetailHouse(idHouse);
-        house.setUpdatedAt(new Date());
-        return houseRepository.save(house);
+        House existing = getDetailHouse(idHouse);
+        if (house.getCategoryId() != null && categoryRepository.findById(house.getCategoryId()).isEmpty()) {
+            throw new InvalidException("Invalid category");
+        }
+        normalizeTitleAndAddress(house);
+        existing.setTitle(house.getTitle());
+        existing.setAddress(house.getAddress());
+        existing.setPrice(house.getPrice());
+        existing.setNumberOfBedrooms(house.getNumberOfBedrooms());
+        existing.setNumberOfBathrooms(house.getNumberOfBathrooms());
+        existing.setAcreage(house.getAcreage());
+        existing.setDescription(house.getDescription());
+        if (house.getCategoryId() != null) existing.setCategoryId(house.getCategoryId());
+        if (house.getWithGarden() != null) existing.setWithGarden(house.getWithGarden());
+        existing.setUpdatedAt(new Date());
+        return houseRepository.save(existing);
     }
 
     @Override
@@ -112,8 +134,8 @@ public class HouseServiceImpl implements HouseService {
     }
 
     @Override
-    public List<CountAddress> getAllWardByDistrictAndCount(String sameAddress) {
-        List<CountAddress> countAddresses = houseRepository.getAllWardByDistrictAndCount(sameAddress);
+    public List<CountAddress> getAllWardByDistrictAndCount(String district, String province) {
+        List<CountAddress> countAddresses = houseRepository.getAllWardByDistrictAndCount(district, StringUtils.trimToNull(province));
         if (CollectionUtils.isEmpty(countAddresses)) countAddresses = new ArrayList<>();
         return countAddresses;
     }

@@ -1,8 +1,10 @@
 package com.example.testspringweb;
 
 import com.example.testspringweb.common.CommonConstant;
+import com.example.testspringweb.models.Category;
 import com.example.testspringweb.models.Role;
 import com.example.testspringweb.models.User;
+import com.example.testspringweb.repository.CategoryRepository;
 import com.example.testspringweb.repository.RoleRepository;
 import com.example.testspringweb.repository.UserRepository;
 import org.springframework.boot.CommandLineRunner;
@@ -16,6 +18,10 @@ import java.util.*;
 @SpringBootApplication
 public class HouseForRentWebApplication {
 
+    /** Thể loại mặc định khi database còn trống (giống resources/sql/category.sql) */
+    private static final List<String> DEFAULT_CATEGORIES =
+            List.of("Nhà 1 tầng", "Nhà 2 tầng", "Nhà 3 tầng trở lên", "Nhà chung cư");
+
     public static void main(String[] args) {
         try {
             SpringApplication.run(HouseForRentWebApplication.class, args);
@@ -27,6 +33,7 @@ public class HouseForRentWebApplication {
     @Bean
     public CommandLineRunner run(UserRepository userRepository,
                                  RoleRepository roleRepository,
+                                 CategoryRepository categoryRepository,
                                  PasswordEncoder passwordEncoder) {
         return args ->
         {
@@ -57,6 +64,14 @@ public class HouseForRentWebApplication {
                 user.setStatus(CommonConstant.ACTIVE);
                 user.setUuid(UUID.randomUUID().toString());
                 userRepository.save(user);
+            }
+
+            // Không có màn hình quản lý thể loại: database mới phải có sẵn thể loại thì mới đăng tin được
+            if (categoryRepository.count() == 0) {
+                Date now = new Date();
+                categoryRepository.saveAll(DEFAULT_CATEGORIES.stream()
+                        .map(name -> new Category(null, name, now, now))
+                        .toList());
             }
         };
     }

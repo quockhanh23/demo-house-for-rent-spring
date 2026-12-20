@@ -10,5 +10,6 @@ import lombok.Setter;
 public class CountAddress {
     private String ward;
     private String district;
+    private String province;
     private long numberCount;
 }

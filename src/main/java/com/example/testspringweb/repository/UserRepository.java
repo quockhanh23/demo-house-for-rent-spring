@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
@@ -15,6 +16,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     User findUserByUsername(String username);
 
-    @Query(value = "select * from user where (username = :searchText) or (full_name = :searchText)", nativeQuery = true)
+    @Query("select u.username from User u where u.id = :id")
+    Optional<String> findUsernameById(@Param("id") Long id);
+
+    @Query(value = "select * from user where (username like CONCAT('%', :searchText, '%')) or (full_name like CONCAT('%', :searchText, '%'))", nativeQuery = true)
     List<User> findAllUser(@Param("searchText") String searchText);
 }

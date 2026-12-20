@@ -14,7 +14,4 @@ public class DataLocation {
     private String name;
     private String provinceId;
     private String districtId;
-    private int type;
-    private String typeText;
-    private String slug;
 }

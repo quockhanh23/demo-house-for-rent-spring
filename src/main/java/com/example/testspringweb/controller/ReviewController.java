@@ -21,15 +21,15 @@ public class ReviewController {
 
     @PostMapping("/createReview")
     public ResponseEntity<Object> createReview(
-            @RequestParam Long idUser, @RequestParam Long isHouse, @RequestParam int rate) {
-        boolean checkReview = reviewService.createReview(idUser, isHouse, rate);
+            @RequestParam Long idUser, @RequestParam Long idHouse, @RequestParam int rate) {
+        boolean checkReview = reviewService.createReview(idUser, idHouse, rate);
         return new ResponseEntity<>(checkReview, HttpStatus.CREATED);
     }
 
     @PostMapping("/updateReview")
     public ResponseEntity<Object> updateReview(
-            @RequestParam Long idUser, @RequestParam Long isHouse, @RequestParam int rate) {
-        boolean checkReview = reviewService.updateReview(idUser, isHouse, rate);
+            @RequestParam Long idReview, @RequestParam Long idUser, @RequestParam int rate) {
+        boolean checkReview = reviewService.updateReview(idReview, idUser, rate);
         return new ResponseEntity<>(checkReview, HttpStatus.OK);
     }
 

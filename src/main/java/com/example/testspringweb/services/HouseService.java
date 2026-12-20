@@ -11,13 +11,13 @@ public interface HouseService {
 
     Page<House> getAllHousePage(Pageable pageable, String searchText);
 
-    Page<House> getAllHousePageByDistrict(Pageable pageable, String district);
+    Page<House> getAllHousePageByDistrict(Pageable pageable, String district, String province);
 
     Page<House> getAllHouseOfUser(Pageable pageable, Long idUser);
 
     House getDetailHouse(Long idHouse);
 
-    List<House> getAllHouseByDistrict(String address);
+    List<House> getAllHouseByDistrict(String district, String province);
 
     House createHouse(House house);
 
@@ -25,7 +25,7 @@ public interface HouseService {
 
     House updateHouseStatus(Long houseId, String status);
 
-    List<CountAddress> getAllWardByDistrictAndCount(String sameAddress);
+    List<CountAddress> getAllWardByDistrictAndCount(String district, String province);
 
     List<CountAddress> getAllDistrictAndCount();
 

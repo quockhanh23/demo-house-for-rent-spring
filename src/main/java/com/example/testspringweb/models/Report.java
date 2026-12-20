@@ -16,6 +16,9 @@ import java.util.Date;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Table(indexes = {
+        @Index(name = "idx_report_house_user", columnList = "idHouse, idUserReport")
+})
 public class Report {
 
     @Id

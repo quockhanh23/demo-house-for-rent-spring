@@ -1,25 +1,29 @@
 package com.example.testspringweb.services;
 
+import com.example.testspringweb.exption.InvalidException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 
 import java.util.Date;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 public class CommonService {
 
-    public Map<String, String> validateInput(BindingResult errors) {
+    /**
+     * Ném InvalidException nếu có lỗi validation, để GlobalExceptionHandler trả về
+     * cùng định dạng {message, fieldError} như các lỗi khác (frontend đọc error.error.message).
+     */
+    public void validateInput(BindingResult errors) {
         if (errors.hasErrors()) {
-            Map<String, String> map = new HashMap<>();
+            Map<String, String> map = new LinkedHashMap<>();
             List<FieldError> list = errors.getFieldErrors();
             for (FieldError fieldError : list) {
                 map.put(fieldError.getField(), fieldError.getDefaultMessage());
             }
-            return map;
+            throw new InvalidException(String.join("; ", map.values()), map);
         }
-        return null;
     }
 
     public long getDateDifference(Date startDate, Date endDate) {

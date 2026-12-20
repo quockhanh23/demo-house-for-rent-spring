@@ -24,7 +24,7 @@ public interface TransactionalService {
 
     Page<TransactionalHistoryUser> getAllTransactionalByUser(Long idUser, Pageable pageable);
 
-    BigDecimal totalMonthly(Long userId, String month);
+    BigDecimal totalMonthly(Long userId, String month, Integer year);
 
     boolean cancelRental(Long transactionalId, Long userId);
 }

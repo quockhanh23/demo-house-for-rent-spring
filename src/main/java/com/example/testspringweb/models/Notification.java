@@ -13,6 +13,9 @@ import java.util.Date;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Table(indexes = {
+        @Index(name = "idx_notification_user_created", columnList = "idUser, createdAt")
+})
 public class Notification {
 
     @Id

@@ -45,6 +45,13 @@ public class UserController {
 
     @PostMapping("/register")
     public ResponseEntity<Object> createUser(@RequestBody User user) {
+        String password = user.getPassword();
+        if (password == null || password.length() < 6 || password.length() > 32) {
+            throw new InvalidException("Mật khẩu phải từ 6 đến 32 kí tự");
+        }
+        if (!password.equals(user.getConfirmPassword())) {
+            throw new InvalidException("Xác nhận mật khẩu không khớp");
+        }
         Set<Role> roles = new HashSet<>();
         Role role = (user.getRoles() != null) ?
                 roleRepository.findByName(CommonConstant.ROLE_ADMIN)
@@ -65,8 +72,16 @@ public class UserController {
     @PutMapping("/changePassword")
     public ResponseEntity<Object> changePassword(@RequestBody UserDTORequest dtoRequest) {
         userService.validateChangePassword(dtoRequest);
-        dtoRequest.setPassword(passwordEncoder.encode(dtoRequest.getPassword()));
-        dtoRequest.setPassword(passwordEncoder.encode(dtoRequest.getConfirmNewPassword()));
+        UserDTOResponse user = userService.getDetailUser(dtoRequest.getId());
+        try {
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(user.getUsername(), dtoRequest.getPassword()));
+        } catch (Exception e) {
+            throw new InvalidException("Mật khẩu cũ không đúng");
+        }
+        String encodedNewPassword = passwordEncoder.encode(dtoRequest.getNewPassword());
+        dtoRequest.setPassword(encodedNewPassword);
+        dtoRequest.setConfirmNewPassword(encodedNewPassword);
         userService.changePassword(dtoRequest);
         return new ResponseEntity<>(HttpStatus.OK);
     }

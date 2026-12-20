@@ -12,8 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
-import java.util.Objects;
+import jakarta.validation.Valid;
 
 @RestController
 @CrossOrigin("*")
@@ -35,11 +34,8 @@ public class CommentController {
     }
 
     @PostMapping("/createComment")
-    public ResponseEntity<Object> createComment(@RequestBody Comment comment, BindingResult errors) {
-        Map<String, String> validate = commonService.validateInput(errors);
-        if (Objects.nonNull(validate)) {
-            return new ResponseEntity<>(validate, HttpStatus.BAD_REQUEST);
-        }
+    public ResponseEntity<Object> createComment(@RequestBody @Valid Comment comment, BindingResult errors) {
+        commonService.validateInput(errors);
         return new ResponseEntity<>(commentService.createComment(comment), HttpStatus.CREATED);
     }
 

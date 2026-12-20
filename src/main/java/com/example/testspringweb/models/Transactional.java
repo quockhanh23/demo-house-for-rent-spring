@@ -15,15 +15,23 @@ import java.util.Date;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Table(indexes = {
+        // Lịch của nhà (kiểm tra trùng lịch, khách đang ở) và lịch sử đơn theo nhà
+        @Index(name = "idx_tx_house_status", columnList = "idHouse, status"),
+        // Lịch sử đặt thuê của khách
+        @Index(name = "idx_tx_guest_house", columnList = "idUserGuest, idHouse"),
+        // Thu nhập theo tháng của chủ nhà
+        @Index(name = "idx_tx_host_status_updated", columnList = "idUserHost, status, updatedAt")
+})
 public class Transactional {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @NotNull
+    @NotNull(message = "Không tìm thấy nhà")
     private Long idHouse;
     private Long idUserHost;
-    @NotNull
+    @NotNull(message = "Bạn cần đăng nhập")
     private Long idUserGuest;
     @Column(length = 150)
     private String fullNameUserGuest;
@@ -31,12 +39,14 @@ public class Transactional {
     private String status;
     private Date createdAt;
     private Date updatedAt;
-    @NotNull
+    @NotNull(message = "Bạn chưa chọn ngày bắt đầu thuê")
     private Date startTime;
-    @NotNull
+    @NotNull(message = "Bạn chưa chọn ngày kết thúc")
     private Date endTime;
     private Date checkInTime;
     private Date checkOutTime;
+    // Giá thuê tháng chốt lúc đặt: chủ nhà sửa giá sau đó không ảnh hưởng đơn này
+    private BigDecimal monthlyPrice;
     private BigDecimal totalAmountExpected;
     private BigDecimal totalAmountActual;
     private int totalDay;

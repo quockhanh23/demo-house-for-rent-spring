@@ -13,9 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 
-import javax.validation.Valid;
-import java.util.Map;
-import java.util.Objects;
+import jakarta.validation.Valid;
 
 @RestController
 @CrossOrigin("*")
@@ -66,17 +64,15 @@ public class TransactionalController {
 
     // Tổng thu nhập theo tháng
     @GetMapping("/totalMonthly")
-    public ResponseEntity<Object> totalMonthly(@RequestParam Long userId, @RequestParam String month) {
-        return new ResponseEntity<>(transactionalService.totalMonthly(userId, month), HttpStatus.OK);
+    public ResponseEntity<Object> totalMonthly(@RequestParam Long userId, @RequestParam String month,
+                                               @RequestParam(required = false) Integer year) {
+        return new ResponseEntity<>(transactionalService.totalMonthly(userId, month, year), HttpStatus.OK);
     }
 
     @PostMapping("/createTransactional")
     public ResponseEntity<Object> createTransactional(
             @RequestBody @Valid Transactional transactional, BindingResult errors) {
-        Map<String, String> validate = commonService.validateInput(errors);
-        if (Objects.nonNull(validate)) {
-            return new ResponseEntity<>(validate, HttpStatus.BAD_REQUEST);
-        }
+        commonService.validateInput(errors);
         return new ResponseEntity<>(transactionalService.createTransactional(transactional), HttpStatus.CREATED);
     }
 

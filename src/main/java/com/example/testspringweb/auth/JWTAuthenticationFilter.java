@@ -2,6 +2,7 @@ package com.example.testspringweb.auth;
 
 import com.example.testspringweb.common.UrlUnCheck;
 import com.example.testspringweb.services.UserService;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -21,6 +22,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class JWTAuthenticationFilter extends OncePerRequestFilter {
 
+    private static final String BEARER_PREFIX = "Bearer ";
+
     private final UserService userService;
 
     private final JWTService jwtService;
@@ -34,17 +37,35 @@ public class JWTAuthenticationFilter extends OncePerRequestFilter {
             filterChain.doFilter(httpServletRequest, httpServletResponse);
             return;
         }
-        String token = httpServletRequest.getHeader("Authorization");
-        if (token != null && !"".equals(token) && SecurityContextHolder.getContext().getAuthentication() == null) {
-            token = token.substring(7);
-            String value = jwtService.extractUsername(token);
-            UserDetails userPrinciple = userService.loadUserByUsername(value);
-            UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                    userPrinciple, null, userPrinciple.getAuthorities());
-            authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(httpServletRequest));
-            SecurityContextHolder.getContext().setAuthentication(authentication);
+        String header = httpServletRequest.getHeader("Authorization");
+        if (header != null && header.startsWith(BEARER_PREFIX)
+                && SecurityContextHolder.getContext().getAuthentication() == null) {
+            String token = header.substring(BEARER_PREFIX.length()).trim();
+            if (!token.isEmpty() && !"null".equals(token) && !"undefined".equals(token)) {
+                UserDetails userPrinciple;
+                try {
+                    String username = jwtService.extractUsername(token);
+                    userPrinciple = userService.loadUserByUsername(username);
+                } catch (JwtException | IllegalArgumentException e) {
+                    userPrinciple = null;
+                }
+                if (userPrinciple == null) {
+                    sendUnauthorized(httpServletResponse);
+                    return;
+                }
+                UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                        userPrinciple, null, userPrinciple.getAuthorities());
+                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(httpServletRequest));
+                SecurityContextHolder.getContext().setAuthentication(authentication);
+            }
         }
         filterChain.doFilter(httpServletRequest, httpServletResponse);
+    }
+
+    private void sendUnauthorized(HttpServletResponse response) throws IOException {
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write("{\"statusCode\":401,\"message\":\"Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại\"}");
     }
 
     private List<String> getListUriUncheck() {

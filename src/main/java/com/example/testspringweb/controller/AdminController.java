@@ -6,6 +6,7 @@ import com.example.testspringweb.repository.ReportRepository;
 import com.example.testspringweb.services.UserService;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.CollectionUtils;
@@ -33,10 +34,10 @@ public class AdminController {
     public ResponseEntity<Object> getAllRepost(@RequestParam Long idAdmin, @RequestParam String searchText) {
         userService.checkAdmin(idAdmin);
         List<Report> reportList;
-        if (StringUtils.isEmpty(searchText)) {
-            reportList = reportRepository.findAll();
+        if (StringUtils.isBlank(searchText)) {
+            reportList = reportRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
         } else {
-            reportList = reportRepository.findAllReport(searchText);
+            reportList = reportRepository.findAllReport(searchText.trim());
         }
         if (CollectionUtils.isEmpty(reportList)) reportList = new ArrayList<>();
         return new ResponseEntity<>(reportList, HttpStatus.OK);

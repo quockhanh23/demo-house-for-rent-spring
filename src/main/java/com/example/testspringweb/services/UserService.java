@@ -20,6 +20,10 @@ public interface UserService extends UserDetailsService {
 
     UserDTOResponse getDetailUser(Long userId);
 
+    String getUsername(Long userId);
+
+    void requireUserExists(Long userId);
+
     UserPrinciple loadUserByUsername(String username);
 
     void checkUserInActive(UserPrinciple userPrinciple);

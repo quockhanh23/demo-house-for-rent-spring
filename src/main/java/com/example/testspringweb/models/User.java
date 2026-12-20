@@ -29,7 +29,7 @@ public class User {
     private String fullName;
     @Column(length = 20)
     private String phone;
-    @Column(length = 30)
+    @Column(length = 100)
     private String email;
     private Date createdAt;
     private Date updatedAt;

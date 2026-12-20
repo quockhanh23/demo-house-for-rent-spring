@@ -1,11 +1,12 @@
 package com.example.testspringweb.controller;
 
+import com.example.testspringweb.common.ActionNotification;
 import com.example.testspringweb.common.CommonConstant;
-import com.example.testspringweb.common.NotificationConstant;
-import com.example.testspringweb.dto.UserDTOResponse;
 import com.example.testspringweb.exption.InvalidException;
+import com.example.testspringweb.models.House;
 import com.example.testspringweb.models.Report;
 import com.example.testspringweb.repository.ReportRepository;
+import com.example.testspringweb.services.HouseService;
 import com.example.testspringweb.services.NotificationService;
 import com.example.testspringweb.services.UserService;
 import lombok.RequiredArgsConstructor;
@@ -31,28 +32,50 @@ public class ReportController {
 
     private final UserService userService;
 
+    private final HouseService houseService;
+
     @GetMapping("/getAllRepostByIdHouse")
     public ResponseEntity<Object> getAllRepostByIdHouse(@RequestParam Long idHouse) {
-        return new ResponseEntity<>(reportRepository.countAllByIdHouse(idHouse), HttpStatus.OK);
+        // Chỉ đếm báo cáo chưa được admin xử lý
+        return new ResponseEntity<>(reportRepository.countAllByIdHouseAndStatus(idHouse, CommonConstant.ACTIVE), HttpStatus.OK);
     }
 
     @PostMapping("/createReport")
     public ResponseEntity<Object> createReport(@RequestBody Report report) {
+        if (report.getIdUserReport() == null) {
+            throw new InvalidException("Bạn cần đăng nhập để báo cáo");
+        }
+        if (report.getIdHouse() == null) {
+            throw new InvalidException("Không tìm thấy nhà");
+        }
+        String content = report.getContent() == null ? "" : report.getContent().trim();
+        if (content.isEmpty()) {
+            throw new InvalidException("Nội dung báo cáo không được để trống");
+        }
+        if (content.length() > 500) {
+            throw new InvalidException("Nội dung báo cáo tối đa 500 kí tự");
+        }
+        report.setContent(content);
+        House house = houseService.getDetailHouse(report.getIdHouse());
+        if (report.getIdUserReport().equals(house.getIdUser())) {
+            throw new InvalidException("Bạn không thể báo cáo nhà của chính mình");
+        }
         List<Report> reports = reportRepository.getAllByIdHouse(report.getIdHouse());
         if (!CollectionUtils.isEmpty(reports)) {
             for (Report value : reports) {
-                if (value.getIdUserReport().equals(report.getIdUserReport())) {
-                    throw new InvalidException("Bạn đã báo cáo rồi");
+                // Chỉ chặn khi báo cáo cũ còn chờ xử lý; admin đã xử lý thì được báo cáo lại
+                if (value.getIdUserReport().equals(report.getIdUserReport())
+                        && CommonConstant.ACTIVE.equals(value.getStatus())) {
+                    throw new InvalidException("Bạn đã báo cáo nhà này, báo cáo đang chờ admin xử lý");
                 }
             }
         }
-        UserDTOResponse response = userService.getDetailUser(report.getIdUserReport());
-        report.setUsername(response.getUsername());
+        report.setUsername(userService.getUsername(report.getIdUserReport()));
         report.setCreatedAt(new Date());
         report.setStatus(CommonConstant.ACTIVE);
         reportRepository.save(report);
         notificationService.createNotification(report.getIdHouse(), report.getIdUserReport(),
-                NotificationConstant.NEW_REPORT, null);
+                ActionNotification.REPORT, null);
         return new ResponseEntity<>(HttpStatus.OK);
     }
 
@@ -62,6 +85,8 @@ public class ReportController {
         Optional<Report> reportOptional = reportRepository.findById(idReport);
         if (reportOptional.isPresent()) {
             reportOptional.get().setStatus(CommonConstant.INACTIVE);
+            reportOptional.get().setUpdatedAt(new Date());
+            reportRepository.save(reportOptional.get());
         } else {
             result = false;
         }
